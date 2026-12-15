@@ -1,0 +1,13 @@
+{
+  "name": "marco-notas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve"
+  },
+  "dependencies": {
+    "katex": "^0.16.47",
+    "marked": "^15.0.12"
+  }
+}
