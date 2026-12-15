@@ -8,6 +8,7 @@ import http from "node:http"
 import { fileURLToPath } from "node:url"
 import { Marked } from "marked"
 import katex from "katex"
+import crypto from "node:crypto"
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.join(ROOT, "notas")
@@ -15,6 +16,9 @@ const OUT = path.join(ROOT, "site")
 const ASSETS = path.join(ROOT, "assets")
 const BASE = (process.env.BASE || "/").replace(/\/?$/, "/")
 const SITE_NAME = "montenegro."
+// Impressão digital dos arquivos de estilo/script: muda o endereço a cada alteração,
+// para o navegador nunca usar uma versão antiga guardada em cache.
+const versao = (f) => crypto.createHash("md5").update(fs.readFileSync(path.join(ASSETS, f))).digest("hex").slice(0, 8)
 // Repositório no GitHub (para os botões "Editar" e "Nova nota")
 const REPO = process.env.GITHUB_REPOSITORY || "clarus-dotcom/notas"
 const GH = `https://github.com/${REPO}`
@@ -217,7 +221,7 @@ function layout({ titulo, conteudo, ctx, temaAtivo = null, classe = "" }) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
 <link rel="stylesheet" href="${BASE}assets/katex/katex.min.css">
-<link rel="stylesheet" href="${BASE}assets/style.css">
+<link rel="stylesheet" href="${BASE}assets/style.css?v=${versao("style.css")}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%232f6f73'/></svg>">
 <script>document.documentElement.dataset.tema=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro")</script>
 </head>
@@ -242,7 +246,7 @@ ${conteudo}
   </div>
 </div>
 <script>window.BASE=${JSON.stringify(BASE)}</script>
-<script src="${BASE}assets/app.js" defer></script>
+<script src="${BASE}assets/app.js?v=${versao("app.js")}" defer></script>
 </body>
 </html>`
 }
