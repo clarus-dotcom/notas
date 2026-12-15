@@ -15,6 +15,25 @@ const OUT = path.join(ROOT, "site")
 const ASSETS = path.join(ROOT, "assets")
 const BASE = (process.env.BASE || "/").replace(/\/?$/, "/")
 const SITE_NAME = "montenegro."
+// Repositório no GitHub (para os botões "Editar" e "Nova nota")
+const REPO = process.env.GITHUB_REPOSITORY || "clarus-dotcom/notas"
+const GH = `https://github.com/${REPO}`
+const editarUrl = (rel) => `${GH}/edit/main/notas/${encodeURI(rel)}`
+const novaUrl = (pasta) => `${GH}/new/main/notas/${encodeURI(pasta)}?filename=${encodeURIComponent("Nova nota.md")}&value=${encodeURIComponent("---\ntitle: \ntags: []\n---\n\n")}`
+
+// Assuntos da aba Citações. Cada citação vai para o primeiro assunto cujas palavras
+// aparecem no texto, no autor ou no título da nota de onde veio. Em Citações.md,
+// um título "## Assunto" define o assunto das citações que vêm abaixo dele.
+const ASSUNTOS = [
+  ["Pureza e castidade", /castidade|pureza|sexo|sensualidade/],
+  ["Eucaristia e Missa", /eucaristia|missa|comunh/],
+  ["Oração e vida interior", /\boraç|íntimo|exame|contabilidade|presença de deus/],
+  ["Amor, amizade e liberdade", /amor|amig|ama a|liberdade|livremente|feliz|sombra/],
+  ["Trabalho e estudo", /trabalho|cultura|ciência|saber|leitura|estud|intelect/],
+  ["Virtudes e luta", /virtude|prudentia|prudência|cruz|tentaç|luta|mortifica/],
+  ["Deus e a Escritura", /trindade|unidade|virgem|deus|^(gn|ex|is|jr|sl|mt|mc|lc|jo|rm|cor|gl|ef|fl|hb|ap) \d/m],
+]
+const OUTROS = "Outros"
 
 // Cores padrão de cada tema (podem ser trocadas com `cor:` no index.md da pasta)
 const CORES = ["#2f6f73", "#9a5b3f", "#5b4a8b", "#3f5f86", "#6b7330", "#8a3f5b"]
@@ -73,7 +92,7 @@ function carregar() {
     const stat = fs.statSync(file)
     const vazia = !body.replace(/>\s*\[!note\][^\n]*\n?(>.*\n?)*/g, "").trim()
     notas.push({
-      nome, tema, body, vazia,
+      nome, tema, body, vazia, arquivo: rel.split(path.sep).join("/"),
       secao: parts.length > 2 ? parts[1] : "",
       titulo: data.title || nome,
       tags: Array.isArray(data.tags) ? data.tags : data.tags ? [data.tags] : [],
@@ -103,7 +122,7 @@ function criarMarkdown(ctx) {
   for (const n of ctx.notas) porNome.set(n.nome.toLowerCase(), n)
   for (const t of ctx.temas) porNome.set(`${t.nome}/index`.toLowerCase(), { slug: t.slug, titulo: t.titulo })
 
-  let atual = null, toc = []
+  let atual = null, toc = [], assuntoAtual = ""
   const md = new Marked({ gfm: true })
 
   md.use({
@@ -138,6 +157,7 @@ function criarMarkdown(ctx) {
       heading({ tokens, depth }) {
         const html = this.parser.parseInline(tokens)
         const id = slugify(plain(html))
+        if (depth === 2) assuntoAtual = plain(html)
         if (depth === 2 || depth === 3) toc.push({ id, depth, texto: plain(html) })
         return `<h${depth} id="${id}">${html}</h${depth}>\n`
       },
@@ -148,7 +168,7 @@ function criarMarkdown(ctx) {
           const a = inner.match(/<ul>\s*<li>([^]*?)<\/li>\s*<\/ul>\s*$/)
           const autor = a && !a[1].includes("<li>") ? a[1].trim() : ""
           const texto = autor ? inner.slice(0, a.index).trim() : inner.trim()
-          ctx.citacoes.push({ texto, autor, nota: atual })
+          ctx.citacoes.push({ texto, autor, nota: atual, assunto: atual ? "" : assuntoAtual })
           return `<figure class="citacao"><blockquote>${texto}</blockquote>${autor ? `<figcaption>${autor}</figcaption>` : ""}</figure>\n`
         }
         const tipo = m[1].toLowerCase()
@@ -167,7 +187,7 @@ function criarMarkdown(ctx) {
   })
 
   return (texto, nota = null) => {
-    atual = nota; toc = []
+    atual = nota; toc = []; assuntoAtual = ""
     const html = md.parse(texto)
     return { html, toc }
   }
@@ -177,6 +197,8 @@ function criarMarkdown(ctx) {
 const icone = {
   busca: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
   tema: `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="sol" d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41"/><circle class="sol" cx="12" cy="12" r="4"/><path class="lua" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>`,
+  lapis: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>`,
+  mais: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
   menu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
 }
 
@@ -281,7 +303,8 @@ function paginaTema(t, ctx, render) {
       <a class="voltar" href="${BASE}">← Início</a>
       <h1><span class="ponto grande"></span>${esc(t.titulo)}</h1>
       <div class="tema-descricao">${render(t.body).html}</div>
-      <p class="meta">${t.notas.length} ${t.notas.length === 1 ? "nota" : "notas"}</p>
+      <p class="meta">${t.notas.length} ${t.notas.length === 1 ? "nota" : "notas"}
+        <a class="editar" href="${novaUrl(t.nome)}" target="_blank" rel="noopener">${icone.mais}Nova nota</a></p>
     </header>
     ${listaPorSecao(t, (n) => cartaoNota(n))}
   </main>`
@@ -309,6 +332,7 @@ function paginaNota(n, ctx) {
           <div class="meta">
             <time>${fmtData(n.data)}</time><span>·</span><span>${tempoLeitura(n.html)} min de leitura</span>
             ${n.origem ? `<span>·</span><span class="origem">de ${esc(n.origem)}</span>` : ""}
+            <a class="editar" href="${editarUrl(n.arquivo)}" target="_blank" rel="noopener">${icone.lapis}Editar</a>
           </div>
           ${n.tags.length ? `<div class="chips">${chips(n.tags)}</div>` : ""}
         </header>
@@ -333,15 +357,38 @@ function cartaoCitacao(c) {
   </figure>`
 }
 
+function classificar(c) {
+  if (c.assunto) return c.assunto
+  const alvo = [plain(c.texto), plain(c.autor), c.nota ? c.nota.titulo : ""].join("\n").toLowerCase()
+  const achado = ASSUNTOS.find(([, re]) => re.test(alvo))
+  return achado ? achado[0] : OUTROS
+}
+
 function paginaCitacoes(ctx) {
+  const ordem = [...ASSUNTOS.map(([a]) => a)]
+  const grupos = new Map()
+  for (const c of ctx.citacoes) {
+    if (!grupos.has(c.assunto)) grupos.set(c.assunto, [])
+    grupos.get(c.assunto).push(c)
+  }
+  const pos = (a) => a === OUTROS ? 999 : ordem.includes(a) ? ordem.indexOf(a) : 500
+  const lista = [...grupos.entries()].sort((a, b) => pos(a[0]) - pos(b[0]) || a[0].localeCompare(b[0], "pt"))
   const conteudo = `<main class="pagina-tema pagina-citacoes" style="--cor:#8a7f6c">
     <header class="tema-cabecalho">
       <a class="voltar" href="${BASE}">← Início</a>
       <h1><span class="aspas-grande">“</span>Citações</h1>
-      <div class="tema-descricao"><p>Frases que marcaram, reunidas de todas as notas. Toda citação (bloco com <code>&gt;</code>) entra aqui sozinha; para incluir uma avulsa, escreva no arquivo <code>Citações.md</code>.</p></div>
-      <p class="meta">${ctx.citacoes.length} citações</p>
+      <div class="tema-descricao"><p>Frases que marcaram, reunidas de todas as notas e agrupadas por assunto. Toda citação (bloco com <code>&gt;</code>) entra aqui sozinha; para incluir uma avulsa, escreva no arquivo <code>Citações.md</code>.</p></div>
+      <p class="meta">${ctx.citacoes.length} citações
+        <a class="editar" href="${editarUrl("Citações.md")}" target="_blank" rel="noopener">${icone.mais}Adicionar citação</a></p>
     </header>
-    <div class="citacoes-grade">${ctx.citacoes.map(cartaoCitacao).join("")}</div>
+    <nav class="filtro-assuntos" aria-label="Filtrar por assunto">
+      <button type="button" class="ativo" data-assunto="">Todas <span>${ctx.citacoes.length}</span></button>
+      ${lista.map(([a, cs]) => `<button type="button" data-assunto="${slugify(a)}">${esc(a)} <span>${cs.length}</span></button>`).join("")}
+    </nav>
+    ${lista.map(([a, cs]) => `<section class="grupo-citacoes" id="${slugify(a)}" data-assunto="${slugify(a)}">
+      <h2 class="secao-nome">${esc(a)}</h2>
+      <div class="citacoes-grade">${cs.map(cartaoCitacao).join("")}</div>
+    </section>`).join("")}
   </main>`
   return layout({ titulo: "Citações", conteudo, ctx, temaAtivo: "citacoes" })
 }
@@ -361,6 +408,7 @@ export function build() {
   // 1ª passada: renderiza notas (coleta links e sumário)
   for (const n of ctx.notas) Object.assign(n, render(n.body, n))
   render(ctx.citacoesExtra)
+  for (const c of ctx.citacoes) c.assunto = classificar(c)
   for (const n of ctx.notas) escrever(`${n.slug}/index.html`, paginaNota(n, ctx))
   for (const t of ctx.temas) escrever(`${t.slug}/index.html`, paginaTema(t, ctx, render))
   escrever("citacoes/index.html", paginaCitacoes(ctx))

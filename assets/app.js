@@ -110,3 +110,19 @@ if (slots.length) {
   const dia = Math.floor(Date.now() / 86400000)
   slots.forEach((s, i) => (s.hidden = i !== dia % slots.length))
 }
+
+// ----- filtro de assuntos na aba Citações -----
+const filtros = document.querySelectorAll(".filtro-assuntos button")
+if (filtros.length) {
+  const grupos = document.querySelectorAll(".grupo-citacoes")
+  const aplicar = (a) => {
+    filtros.forEach((b) => b.classList.toggle("ativo", b.dataset.assunto === a))
+    grupos.forEach((g) => (g.hidden = !!a && g.dataset.assunto !== a))
+  }
+  filtros.forEach((b) => b.addEventListener("click", () => {
+    aplicar(b.dataset.assunto)
+    history.replaceState(null, "", b.dataset.assunto ? "#" + b.dataset.assunto : location.pathname)
+  }))
+  const inicial = location.hash.slice(1)
+  if (inicial && document.querySelector(`.grupo-citacoes[data-assunto="${CSS.escape(inicial)}"]`)) aplicar(inicial)
+}

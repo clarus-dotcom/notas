@@ -381,3 +381,26 @@ figure.citacao figcaption::before { content: "— "; }
 .citacao-do-dia .citacao-card { max-width: 760px; padding: 32px 36px 22px; }
 .citacao-do-dia .citacao-card blockquote { font-size: 24px; }
 .citacao-do-dia .citacao-card::before { font-size: 72px; }
+
+/* ---------- editar / filtro de assuntos ---------- */
+.editar {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 10px;
+  padding: 3px 10px 3px 8px; border: 1px solid var(--linha-forte); border-radius: 999px;
+  font-size: 12.5px; color: var(--suave); text-decoration: none; white-space: nowrap;
+}
+.editar:hover { color: var(--tinta); border-color: var(--suave); }
+.editar svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nota-cabecalho .meta .editar { margin-left: auto; }
+.filtro-assuntos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.filtro-assuntos button {
+  font: 500 13.5px/1 var(--sans); padding: 8px 12px; border-radius: 999px; cursor: pointer;
+  background: var(--superficie); color: var(--tinta-2); border: 1px solid var(--linha);
+}
+.filtro-assuntos button span { color: var(--suave); font-weight: 400; margin-left: 2px; }
+.filtro-assuntos button:hover { border-color: var(--linha-forte); }
+.filtro-assuntos button.ativo { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.filtro-assuntos button.ativo span { color: inherit; opacity: 0.7; }
+.grupo-citacoes { scroll-margin-top: 80px; }
+.grupo-citacoes[hidden] { display: none; }
+.pagina-citacoes .grupo-citacoes .secao-nome { margin: 44px 0 16px; }
+.pagina-citacoes .filtro-assuntos + .grupo-citacoes .secao-nome { margin-top: 32px; }
