@@ -29,13 +29,13 @@ const novaUrl = (pasta) => `${GH}/new/main/notas/${encodeURI(pasta)}?filename=${
 // aparecem no texto, no autor ou no título da nota de onde veio. Em Citações.md,
 // um título "## Assunto" define o assunto das citações que vêm abaixo dele.
 const ASSUNTOS = [
-  ["Pureza e castidade", /castidade|pureza|sexo|sensualidade/],
+  ["Pureza e castidade", /castidade|impureza|sexo|sensualidade/],
   ["Eucaristia e Missa", /eucaristia|missa|comunh/],
   ["Oração e vida interior", /\boraç|íntimo|exame|contabilidade|presença de deus/],
   ["Amor, amizade e liberdade", /amor|amig|ama a|liberdade|livremente|feliz|sombra/],
   ["Trabalho e estudo", /trabalho|cultura|ciência|saber|leitura|estud|intelect/],
   ["Virtudes e luta", /virtude|prudentia|prudência|cruz|tentaç|luta|mortifica/],
-  ["Deus e a Escritura", /trindade|unidade|virgem|deus|^(gn|ex|is|jr|sl|mt|mc|lc|jo|rm|cor|gl|ef|fl|hb|ap) \d/m],
+  ["Deus e a Escritura", /trindade|unidade|virgem|evangelho|deus|^(gn|ex|is|jr|sl|mt|mc|lc|jo|rm|cor|gl|ef|fl|hb|ap) \d/m],
 ]
 const OUTROS = "Outros"
 
