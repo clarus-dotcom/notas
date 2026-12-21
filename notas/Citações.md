@@ -18,4 +18,4 @@ Escreva aqui citações que não pertencem a nenhuma nota. Cada bloco `>` vira u
 
 > (...) Para nós, pobres mortais, o Evangelho basta; tudo o que os homens acrescentam a ele apenas enfraquece sua pureza e sua simplicidade.
 >
-> Liev Tolstói, em Guerra e Paz, I-1, XXII
+> - Liev Tolstói, em Guerra e Paz, I-1, XXII
